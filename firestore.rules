@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidColorHex(val) {
+      return val is string && val.size() >= 4 && val.size() <= 12 && val.matches('^#[0-9A-Fa-f]{6,8}$');
+    }
+
+    function isValidHeroSave(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 30 &&
+             data.hairStyle is int && data.hairStyle >= 0 && data.hairStyle <= 10 &&
+             isValidColorHex(data.hairColor) &&
+             isValidColorHex(data.skinColor) &&
+             isValidColorHex(data.eyeColor) &&
+             isValidColorHex(data.cloakColor) &&
+             data.characterCreated is bool &&
+             data.level is int && data.level >= 1 && data.level <= 200 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 100000000 &&
+             data.statPoints is int && data.statPoints >= 0 && data.statPoints <= 2000 &&
+             data.statAgi is int && data.statAgi >= 1 && data.statAgi <= 500 &&
+             data.statStr is int && data.statStr >= 1 && data.statStr <= 500 &&
+             data.statLuck is int && data.statLuck >= 1 && data.statLuck <= 500 &&
+             data.statDef is int && data.statDef >= 1 && data.statDef <= 500 &&
+             data.statVit is int && data.statVit >= 1 && data.statVit <= 500 &&
+             data.minerLevel is int && data.minerLevel >= 1 && data.minerLevel <= 100 &&
+             data.minerXp is int && data.minerXp >= 0 && data.minerXp <= 100000000 &&
+             data.col is int && data.col >= 0 && data.col <= 1000000000 &&
+             data.crystals is int && data.crystals >= 0 && data.crystals <= 999 &&
+             data.currentZoneId is string && data.currentZoneId.size() >= 1 && data.currentZoneId.size() <= 40 &&
+             data.highestDungeonFloor is int && data.highestDungeonFloor >= 1 && data.highestDungeonFloor <= 100 &&
+             data.equippedWeaponId is string && data.equippedWeaponId.size() >= 1 && data.equippedWeaponId.size() <= 50 &&
+             data.equippedShieldId is string && data.equippedShieldId.size() <= 50 &&
+             data.equippedArmorId is string && data.equippedArmorId.size() <= 50 &&
+             data.equippedHelmetId is string && data.equippedHelmetId.size() <= 50 &&
+             data.ownedGearIds is list && data.ownedGearIds.size() >= 1 && data.ownedGearIds.size() <= 120 &&
+             data.ownedGearIds[0] is string &&
+             data.gearUpgrades is map && data.gearUpgrades.size() <= 120 &&
+             data.resources is map && data.resources.size() <= 40 &&
+             data.monstersDefeated is int && data.monstersDefeated >= 0 && data.monstersDefeated <= 10000000 &&
+             data.oresMined is int && data.oresMined >= 0 && data.oresMined <= 10000000 &&
+             data.bossesDefeated is int && data.bossesDefeated >= 0 && data.bossesDefeated <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      // Owner-isolated legacy root profile preserved safely
+      allow get, list: if isOwner(userId);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /world/{saveId} {
+        allow get: if isOwner(userId) && isValidId(saveId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(saveId) &&
+                         isValidHeroSave(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'characterName', 'hairStyle', 'hairColor', 'skinColor',
+                           'eyeColor', 'cloakColor', 'characterCreated', 'level', 'xp',
+                           'statPoints', 'statAgi', 'statStr', 'statLuck', 'statDef', 'statVit',
+                           'minerLevel', 'minerXp', 'col', 'crystals', 'currentZoneId',
+                           'highestDungeonFloor', 'equippedWeaponId', 'equippedShieldId',
+                           'equippedArmorId', 'equippedHelmetId', 'ownedGearIds', 'gearUpgrades',
+                           'resources', 'monstersDefeated', 'oresMined', 'bossesDefeated',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'characterName', 'hairStyle', 'hairColor', 'skinColor',
+                           'eyeColor', 'cloakColor', 'characterCreated', 'level', 'xp',
+                           'statPoints', 'statAgi', 'statStr', 'statLuck', 'statDef', 'statVit',
+                           'minerLevel', 'minerXp', 'col', 'crystals', 'currentZoneId',
+                           'highestDungeonFloor', 'equippedWeaponId', 'equippedShieldId',
+                           'equippedArmorId', 'equippedHelmetId', 'ownedGearIds', 'gearUpgrades',
+                           'resources', 'monstersDefeated', 'oresMined', 'bossesDefeated',
+                           'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(saveId) &&
+                         isValidHeroSave(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'characterName', 'hairStyle', 'hairColor', 'skinColor',
+                           'eyeColor', 'cloakColor', 'characterCreated', 'level', 'xp',
+                           'statPoints', 'statAgi', 'statStr', 'statLuck', 'statDef', 'statVit',
+                           'minerLevel', 'minerXp', 'col', 'crystals', 'currentZoneId',
+                           'highestDungeonFloor', 'equippedWeaponId', 'equippedShieldId',
+                           'equippedArmorId', 'equippedHelmetId', 'ownedGearIds', 'gearUpgrades',
+                           'resources', 'monstersDefeated', 'oresMined', 'bossesDefeated',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(saveId);
+      }
+    }
+  }
+}

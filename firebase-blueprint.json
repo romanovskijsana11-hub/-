@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "HeroSave": {
+      "title": "HeroSave",
+      "description": "Cloud-saved open-world pixel RPG hero state: appearance, level, stats, miner skill, inventory, forged gear, resources, and dungeon progression.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "characterName": { "type": "string" },
+        "hairStyle": { "type": "integer" },
+        "hairColor": { "type": "string" },
+        "skinColor": { "type": "string" },
+        "eyeColor": { "type": "string" },
+        "cloakColor": { "type": "string" },
+        "characterCreated": { "type": "boolean" },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "statPoints": { "type": "integer" },
+        "statAgi": { "type": "integer" },
+        "statStr": { "type": "integer" },
+        "statLuck": { "type": "integer" },
+        "statDef": { "type": "integer" },
+        "statVit": { "type": "integer" },
+        "minerLevel": { "type": "integer" },
+        "minerXp": { "type": "integer" },
+        "col": { "type": "integer" },
+        "crystals": { "type": "integer" },
+        "currentZoneId": { "type": "string" },
+        "highestDungeonFloor": { "type": "integer" },
+        "equippedWeaponId": { "type": "string" },
+        "equippedShieldId": { "type": "string" },
+        "equippedArmorId": { "type": "string" },
+        "equippedHelmetId": { "type": "string" },
+        "ownedGearIds": { "type": "array" },
+        "gearUpgrades": { "type": "object" },
+        "resources": { "type": "object" },
+        "monstersDefeated": { "type": "integer" },
+        "oresMined": { "type": "integer" },
+        "bossesDefeated": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "characterName", "hairStyle", "hairColor", "skinColor",
+        "eyeColor", "cloakColor", "characterCreated", "level", "xp",
+        "statPoints", "statAgi", "statStr", "statLuck", "statDef", "statVit",
+        "minerLevel", "minerXp", "col", "crystals", "currentZoneId",
+        "highestDungeonFloor", "equippedWeaponId", "equippedShieldId",
+        "equippedArmorId", "equippedHelmetId", "ownedGearIds", "gearUpgrades",
+        "resources", "monstersDefeated", "oresMined", "bossesDefeated",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/world/{saveId}": {
+      "schema": { "$ref": "#/entities/HeroSave" },
+      "description": "Owner-isolated open-world pixel RPG save slot."
+    }
+  }
+}
